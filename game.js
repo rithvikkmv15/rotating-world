@@ -6,6 +6,11 @@ const gameState = {
   height: 0,
   dpr: window.devicePixelRatio || 1,
   player: null,
+  lastTime: 0,
+  keys: {
+    left: false,
+    right: false,
+  },
 };
 
 class Player {
@@ -13,10 +18,24 @@ class Player {
     this.x = x;
     this.y = y;
     this.radius = 18;
+    this.speed = 320;
     this.color = '#38bdf8';
     this.outlineColor = '#e0f2fe';
     this.visorColor = '#0f172a';
     this.angle = 0;
+  }
+
+  update(dt, keys, boundsWidth) {
+    let moveDir = 0;
+    if (keys.left) moveDir -= 1;
+    if (keys.right) moveDir += 1;
+
+    if (moveDir !== 0) {
+      this.x += moveDir * this.speed * dt;
+      this.angle = moveDir < 0 ? Math.PI : 0;
+    }
+
+    this.x = Math.max(this.radius, Math.min(boundsWidth - this.radius, this.x));
   }
 
   draw(ctx) {
@@ -71,6 +90,12 @@ function resizeCanvas() {
   }
 }
 
+function update(dt) {
+  if (gameState.player) {
+    gameState.player.update(dt, gameState.keys, gameState.width);
+  }
+}
+
 function render() {
   ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, gameState.width, gameState.height);
@@ -80,15 +105,29 @@ function render() {
   }
 }
 
-function gameLoop() {
+function gameLoop(timestamp) {
+  const dt = gameState.lastTime ? Math.min((timestamp - gameState.lastTime) / 1000, 0.05) : 0;
+  gameState.lastTime = timestamp;
+
+  update(dt);
   render();
   requestAnimationFrame(gameLoop);
+}
+
+function handleKeyChange(e, isPressed) {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    gameState.keys.left = isPressed;
+  } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    gameState.keys.right = isPressed;
+  }
 }
 
 function init() {
   resizeCanvas();
   gameState.player = new Player(gameState.width / 2, gameState.height / 2);
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('keydown', (e) => handleKeyChange(e, true));
+  window.addEventListener('keyup', (e) => handleKeyChange(e, false));
   requestAnimationFrame(gameLoop);
 }
 
