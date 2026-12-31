@@ -7,6 +7,8 @@ const gameState = {
   dpr: window.devicePixelRatio || 1,
   groundY: 0,
   player: null,
+  platforms: [],
+  obstacles: [],
   lastTime: 0,
   keys: {
     left: false,
@@ -31,7 +33,7 @@ class Player {
     this.angle = 0;
   }
 
-  update(dt, keys, boundsWidth, groundY) {
+  update(dt, keys, boundsWidth, groundY, platforms) {
     let moveDir = 0;
     if (keys.left) moveDir -= 1;
     if (keys.right) moveDir += 1;
@@ -46,16 +48,31 @@ class Player {
       this.isGrounded = false;
     }
 
+    const prevBottom = this.y + this.radius;
     this.vy += this.gravity * dt;
     this.y += this.vy * dt;
+    const newBottom = this.y + this.radius;
+
+    this.isGrounded = false;
+
+    // Platform top-landing collision
+    if (this.vy >= 0) {
+      for (const p of platforms) {
+        const withinX = this.x + this.radius * 0.6 > p.x && this.x - this.radius * 0.6 < p.x + p.width;
+        if (withinX && prevBottom <= p.y + 4 && newBottom >= p.y) {
+          this.y = p.y - this.radius;
+          this.vy = 0;
+          this.isGrounded = true;
+          break;
+        }
+      }
+    }
 
     const floorY = groundY - this.radius;
     if (this.y >= floorY) {
       this.y = floorY;
       this.vy = 0;
       this.isGrounded = true;
-    } else {
-      this.isGrounded = false;
     }
 
     this.x = Math.max(this.radius, Math.min(boundsWidth - this.radius, this.x));
@@ -97,6 +114,23 @@ class Player {
   }
 }
 
+function createWorld() {
+  const w = gameState.width;
+  const g = gameState.groundY;
+
+  gameState.platforms = [
+    { x: w * 0.14, y: g - 105, width: 150, height: 16 },
+    { x: w * 0.42, y: g - 185, width: 170, height: 16 },
+    { x: w * 0.70, y: g - 125, width: 160, height: 16 },
+  ];
+
+  gameState.obstacles = [
+    { x: w * 0.30, y: g - 28, width: 28, height: 28, type: 'spike' },
+    { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
+    { x: w * 0.42 + 70, y: g - 185 - 24, width: 24, height: 24, type: 'spike' },
+  ];
+}
+
 function resizeCanvas() {
   gameState.dpr = window.devicePixelRatio || 1;
   gameState.width = window.innerWidth;
@@ -107,6 +141,8 @@ function resizeCanvas() {
   canvas.height = Math.floor(gameState.height * gameState.dpr);
 
   ctx.setTransform(gameState.dpr, 0, 0, gameState.dpr, 0, 0);
+
+  createWorld();
 
   if (gameState.player) {
     gameState.player.x = Math.min(gameState.width - gameState.player.radius, Math.max(gameState.player.radius, gameState.player.x));
@@ -120,7 +156,7 @@ function resizeCanvas() {
 
 function update(dt) {
   if (gameState.player) {
-    gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY);
+    gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
   }
 }
 
@@ -137,6 +173,29 @@ function render() {
   ctx.moveTo(0, gameState.groundY);
   ctx.lineTo(gameState.width, gameState.groundY);
   ctx.stroke();
+
+  // Platforms
+  for (const p of gameState.platforms) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(p.x, p.y, p.width, p.height);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(p.x, p.y, p.width, 4);
+  }
+
+  // Obstacles (spikes)
+  for (const obs of gameState.obstacles) {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(obs.x, obs.y + obs.height);
+    ctx.lineTo(obs.x + obs.width / 2, obs.y);
+    ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
 
   if (gameState.player) {
     gameState.player.draw(ctx);
