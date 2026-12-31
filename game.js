@@ -4,14 +4,19 @@ const tutorialMessageElement = document.getElementById('tutorialMessage');
 const completionScreen = document.getElementById('completionScreen');
 const completionTitle = document.getElementById('completionTitle');
 const completionDescription = document.getElementById('completionDescription');
+const resumeGameButton = document.getElementById('resumeGame');
 const continueLevelButton = document.getElementById('continueLevel');
 const restartLevelButton = document.getElementById('restartLevel');
+const pauseToggleButton = document.getElementById('pauseToggle');
 const scoreValue = document.getElementById('scoreValue');
 const timerValue = document.getElementById('timerValue');
 const coinValue = document.getElementById('coinValue');
 const rotationValue = document.getElementById('rotationValue');
 const hazardValue = document.getElementById('hazardValue');
+const livesValue = document.getElementById('livesValue');
 const LEVEL_TWO_ROTATION_LIMIT = Math.PI;
+const MAX_HAZARD_HITS = 3;
+const HIT_INVULNERABILITY_SECONDS = 1;
 
 const gameState = {
   width: 0,
@@ -23,7 +28,7 @@ const gameState = {
   rotationProgress: 0,
   rotationDemonstrated: false,
   rotationUsed: 0,
-  levelComplete: false,
+  status: 'playing',
   level: 1,
   player: null,
   platforms: [],
@@ -33,6 +38,7 @@ const gameState = {
   collectedItemIds: new Set(),
   elapsed: 0,
   hazardsHit: 0,
+  invulnerabilityRemaining: 0,
   score: 0,
   lastTime: 0,
   keys: {
@@ -252,9 +258,10 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  if (gameState.levelComplete) return;
+  if (gameState.status !== 'playing') return;
 
   gameState.elapsed += dt;
+  gameState.invulnerabilityRemaining = Math.max(0, gameState.invulnerabilityRemaining - dt);
 
   for (const obstacle of gameState.obstacles) {
     if (obstacle.movement) {
@@ -285,7 +292,7 @@ function update(dt) {
 
   if (gameState.player) {
     gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
-    if (!checkHazardCollision()) {
+    if (gameState.invulnerabilityRemaining === 0 && !checkHazardCollision()) {
       collectItems();
       if (gameState.collectedItemIds.size === gameState.collectibles.length) {
         completeLevel();
@@ -295,28 +302,72 @@ function update(dt) {
 }
 
 function completeLevel() {
-  gameState.levelComplete = true;
-  const isFinalLevel = gameState.level === 2;
-  completionTitle.textContent = isFinalLevel ? 'All Levels Complete!' : 'Level 1 Complete!';
-  completionDescription.textContent = isFinalLevel
-    ? 'You completed both stages.'
-    : 'Ready for a harder challenge?';
-  continueLevelButton.textContent = isFinalLevel ? 'Play Again' : 'Continue to Level 2';
-  restartLevelButton.hidden = isFinalLevel;
-  completionScreen.hidden = false;
-  continueLevelButton.focus();
+  gameState.status = gameState.level === 2 ? 'won' : 'levelComplete';
+  if (gameState.status === 'won') {
+    showGameOverlay('All Levels Complete!', 'You completed both stages.', {
+      continueLabel: 'Play Again',
+      restartHidden: true,
+    });
+  } else {
+    showGameOverlay('Level 1 Complete!', 'Ready for a harder challenge?', {
+      continueLabel: 'Continue to Level 2',
+      restartLabel: 'Replay Level 1',
+    });
+  }
   updateTutorialMessage();
+}
+
+function showGameOverlay(title, description, options) {
+  completionTitle.textContent = title;
+  completionDescription.textContent = description;
+  resumeGameButton.hidden = options.resumeLabel === undefined;
+  resumeGameButton.textContent = options.resumeLabel || 'Resume';
+  continueLevelButton.hidden = options.continueLabel === undefined;
+  continueLevelButton.textContent = options.continueLabel || '';
+  restartLevelButton.hidden = options.restartHidden === true;
+  restartLevelButton.textContent = options.restartLabel || 'Restart Level';
+  completionScreen.hidden = false;
+  const focusTarget = options.resumeLabel !== undefined ? resumeGameButton
+    : options.continueLabel !== undefined ? continueLevelButton
+      : restartLevelButton;
+  focusTarget.focus();
+}
+
+function togglePause() {
+  if (gameState.status === 'playing') {
+    gameState.status = 'paused';
+    clearKeys();
+    pauseToggleButton.textContent = 'Resume';
+    pauseToggleButton.setAttribute('aria-label', 'Resume game');
+    showGameOverlay('Paused', 'The game is paused.', {
+      resumeLabel: 'Resume',
+      restartLabel: 'Restart Level',
+    });
+  } else if (gameState.status === 'paused') {
+    resumeGame();
+  }
+}
+
+function resumeGame() {
+  if (gameState.status !== 'paused') return;
+  gameState.status = 'playing';
+  clearKeys();
+  completionScreen.hidden = true;
+  pauseToggleButton.textContent = 'Pause';
+  pauseToggleButton.setAttribute('aria-label', 'Pause game');
+  pauseToggleButton.focus();
 }
 
 function startLevel(level) {
   gameState.level = level;
-  gameState.levelComplete = false;
+  gameState.status = 'playing';
   gameState.worldAngle = 0;
   gameState.rotationProgress = 0;
   gameState.rotationDemonstrated = false;
   gameState.rotationUsed = 0;
   gameState.elapsed = 0;
   gameState.hazardsHit = 0;
+  gameState.invulnerabilityRemaining = 0;
   if (level === 1) {
     gameState.score = 0;
   }
@@ -324,6 +375,8 @@ function startLevel(level) {
   createWorld();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
   completionScreen.hidden = true;
+  pauseToggleButton.textContent = 'Pause';
+  pauseToggleButton.setAttribute('aria-label', 'Pause game');
   clearKeys();
   updateHud();
   updateTutorialMessage();
@@ -356,6 +409,13 @@ function checkHazardCollision() {
   player.vy = 0;
   player.isGrounded = true;
   gameState.hazardsHit += 1;
+  gameState.invulnerabilityRemaining = HIT_INVULNERABILITY_SECONDS;
+  if (gameState.hazardsHit >= MAX_HAZARD_HITS) {
+    gameState.status = 'lost';
+    showGameOverlay('Level Failed', 'You ran out of lives. Try this level again.', {
+      restartLabel: 'Restart Level',
+    });
+  }
   return true;
 }
 
@@ -389,6 +449,7 @@ function updateHud() {
       ? `${Math.ceil(rotationRemaining() * 180 / Math.PI)} deg`
       : 'Unlimited'],
     [hazardValue, String(gameState.hazardsHit)],
+    [livesValue, String(Math.max(0, MAX_HAZARD_HITS - gameState.hazardsHit))],
   ];
 
   for (const [element, value] of values) {
@@ -401,10 +462,14 @@ function updateHud() {
 function updateTutorialMessage() {
   const collectedCount = gameState.collectedItemIds.size;
   let message;
-  if (gameState.levelComplete) {
-    message = gameState.level === 1
-      ? 'Level 1 complete! You learned to rotate the world.'
-      : 'All levels complete! You mastered the rotating world.';
+  if (gameState.status === 'won') {
+    message = 'All levels complete! You mastered the rotating world.';
+  } else if (gameState.status === 'levelComplete') {
+    message = 'Level 1 complete! You learned to rotate the world.';
+  } else if (gameState.status === 'lost') {
+    message = 'Level failed. Restart to try again.';
+  } else if (gameState.status === 'paused') {
+    message = 'Game paused.';
   } else if (gameState.level === 2) {
     message = rotationRemaining() === 0
       ? 'Rotation depleted. Collect 5 coins without turning.'
@@ -539,6 +604,14 @@ function gameLoop(timestamp) {
 }
 
 function handleKeyChange(e, isPressed) {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    e.preventDefault();
+    if (isPressed && !e.repeat) togglePause();
+    return;
+  }
+
+  if (gameState.status !== 'playing') return;
+
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
     e.preventDefault();
   }
@@ -568,6 +641,8 @@ function clearKeys() {
 function init() {
   resizeCanvas();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
+  resumeGameButton.addEventListener('click', resumeGame);
+  pauseToggleButton.addEventListener('click', togglePause);
   continueLevelButton.addEventListener('click', () => {
     startLevel(gameState.level === 1 ? 2 : 1);
   });

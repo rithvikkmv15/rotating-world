@@ -127,9 +127,33 @@ body {
   color: #e2e8f0;
 }
 
+.completion-card button[hidden] {
+  display: none;
+}
+
 .completion-card button:focus-visible {
   outline: 2px solid #e0f2fe;
   outline-offset: 3px;
+}
+
+.pause-control {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font: 600 14px system-ui, sans-serif;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.pause-control:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
 }
 
 .rotation-controls {

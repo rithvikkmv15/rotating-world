@@ -15,6 +15,7 @@
       <div class="hud-stat"><dt>Coins</dt><dd id="coinValue">0/3</dd></div>
       <div class="hud-stat"><dt>Rotation</dt><dd id="rotationValue">Unlimited</dd></div>
       <div class="hud-stat hud-stat-wide"><dt>Hazards hit</dt><dd id="hazardValue">0</dd></div>
+      <div class="hud-stat hud-stat-wide"><dt>Lives</dt><dd id="livesValue">3</dd></div>
     </dl>
   </aside>
   <div id="tutorialMessage" class="tutorial-message" role="status" aria-live="polite"></div>
@@ -23,11 +24,13 @@
       <h1 id="completionTitle">Level 1 Complete!</h1>
       <p id="completionDescription">You collected every coin.</p>
       <div class="completion-actions">
+        <button id="resumeGame" type="button" hidden>Resume</button>
         <button id="continueLevel" type="button">Continue to Level 2</button>
         <button id="restartLevel" class="secondary" type="button">Replay Level 1</button>
       </div>
     </div>
   </div>
+  <button id="pauseToggle" class="pause-control" type="button" aria-label="Pause game">Pause</button>
   <div class="rotation-controls" aria-label="World rotation controls">
     <button id="rotateCounterclockwise" type="button" aria-label="Rotate world anticlockwise">Rotate CCW</button>
     <button id="rotateClockwise" type="button" aria-label="Rotate world clockwise">Rotate CW</button>
