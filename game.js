@@ -19,6 +19,10 @@ const gameState = {
     rotateLeft: false,
     rotateRight: false,
   },
+  rotationButtons: {
+    rotateLeft: false,
+    rotateRight: false,
+  },
 };
 
 class Player {
@@ -159,10 +163,10 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  if (gameState.keys.rotateLeft) {
+  if (gameState.keys.rotateLeft || gameState.rotationButtons.rotateLeft) {
     gameState.worldAngle -= gameState.rotationSpeed * dt;
   }
-  if (gameState.keys.rotateRight) {
+  if (gameState.keys.rotateRight || gameState.rotationButtons.rotateRight) {
     gameState.worldAngle += gameState.rotationSpeed * dt;
   }
 
@@ -263,11 +267,30 @@ function clearKeys() {
   for (const key of Object.keys(gameState.keys)) {
     gameState.keys[key] = false;
   }
+  for (const key of Object.keys(gameState.rotationButtons)) {
+    gameState.rotationButtons[key] = false;
+  }
 }
 
 function init() {
   resizeCanvas();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
+  for (const [id, key] of [
+    ['rotateCounterclockwise', 'rotateLeft'],
+    ['rotateClockwise', 'rotateRight'],
+  ]) {
+    const button = document.getElementById(id);
+    button.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      gameState.rotationButtons[key] = true;
+      button.setPointerCapture(e.pointerId);
+    });
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(eventName, () => {
+        gameState.rotationButtons[key] = false;
+      });
+    }
+  }
   window.addEventListener('resize', resizeCanvas);
   window.addEventListener('keydown', (e) => handleKeyChange(e, true));
   window.addEventListener('keyup', (e) => handleKeyChange(e, false));
