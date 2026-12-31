@@ -173,9 +173,9 @@ function createWorld() {
   } else {
     gameState.platforms = [
       { x: w * 0.28, y: g - 105, width: 150, height: 16 },
-      { x: w * 0.08, y: g - 205, width: 135, height: 16 },
+      { x: w * 0.08, y: g - 140, width: 135, height: 16 },
       { x: w * 0.50, y: g - 155, width: 130, height: 16 },
-      { x: w * 0.72, y: g - 245, width: 130, height: 16 },
+      { x: w * 0.72, y: g - 160, width: 130, height: 16 },
       { x: w * 0.82, y: g - 130, width: 150, height: 16 },
     ];
 
@@ -185,7 +185,7 @@ function createWorld() {
       { x: w * 0.92, y: g - 28, width: 28, height: 28, type: 'spike' },
       {
         x: w * 0.08 + 35,
-        y: g - 205 - 24,
+        y: g - 140 - 24,
         width: 24,
         height: 24,
         type: 'spike',
@@ -193,7 +193,7 @@ function createWorld() {
       },
       {
         x: w * 0.72 + 93,
-        y: g - 245 - 24,
+        y: g - 160 - 24,
         width: 24,
         height: 24,
         type: 'spike',
@@ -210,9 +210,9 @@ function createWorld() {
 
     gameState.collectibles = [
       { id: 'coin-1', x: w * 0.28 + 75, y: g - 105 - 24, radius: 10 },
-      { id: 'coin-2', x: w * 0.08 + 112, y: g - 205 - 24, radius: 10 },
+      { id: 'coin-2', x: w * 0.08 + 112, y: g - 140 - 24, radius: 10 },
       { id: 'coin-3', x: w * 0.50 + 96, y: g - 155 - 24, radius: 10 },
-      { id: 'coin-4', x: w * 0.72 + 25, y: g - 245 - 24, radius: 10 },
+      { id: 'coin-4', x: w * 0.72 + 25, y: g - 160 - 24, radius: 10 },
       { id: 'coin-5', x: w * 0.82 + 70, y: g - 130 - 24, radius: 10 },
     ];
   }
@@ -357,7 +357,7 @@ function updateTutorialMessage() {
       ? 'Level 1 complete! You learned to rotate the world.'
       : 'All levels complete! You mastered the rotating world.';
   } else if (gameState.level === 2) {
-    message = 'Level 2: Collect 5 coins. Watch for moving spikes and eruptions.';
+    message = 'Level 2: Collect 5 coins; avoid spikes and eruptions.';
   } else if (!gameState.rotationDemonstrated) {
     message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
   } else if (collectedCount === 0) {
