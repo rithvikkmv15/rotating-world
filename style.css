@@ -70,6 +70,11 @@ body {
   font: 400 15px/1.4 system-ui, sans-serif;
 }
 
+.completion-actions {
+  display: grid;
+  gap: 10px;
+}
+
 .completion-card button {
   min-height: 44px;
   padding: 0 18px;
@@ -79,6 +84,12 @@ body {
   color: #082f49;
   font: 700 14px system-ui, sans-serif;
   cursor: pointer;
+}
+
+.completion-card button.secondary {
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #e2e8f0;
 }
 
 .completion-card button:focus-visible {

@@ -2,6 +2,9 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const tutorialMessageElement = document.getElementById('tutorialMessage');
 const completionScreen = document.getElementById('completionScreen');
+const completionTitle = document.getElementById('completionTitle');
+const completionDescription = document.getElementById('completionDescription');
+const continueLevelButton = document.getElementById('continueLevel');
 const restartLevelButton = document.getElementById('restartLevel');
 
 const gameState = {
@@ -14,6 +17,7 @@ const gameState = {
   rotationProgress: 0,
   rotationDemonstrated: false,
   levelComplete: false,
+  level: 1,
   player: null,
   platforms: [],
   obstacles: [],
@@ -137,34 +141,81 @@ function createWorld() {
   const w = gameState.width;
   const g = gameState.groundY;
 
-  gameState.platforms = [
-    { x: w * 0.14, y: g - 105, width: 150, height: 16 },
-    { x: w * 0.42, y: g - 185, width: 170, height: 16 },
-    { x: w * 0.70, y: g - 125, width: 160, height: 16 },
-  ];
+  if (gameState.level === 1) {
+    gameState.platforms = [
+      { x: w * 0.14, y: g - 105, width: 150, height: 16 },
+      { x: w * 0.42, y: g - 185, width: 170, height: 16 },
+      { x: w * 0.70, y: g - 125, width: 160, height: 16 },
+    ];
 
-  gameState.obstacles = [
-    { x: w * 0.30, y: g - 28, width: 28, height: 28, type: 'spike' },
-    { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
-    {
-      x: w * 0.42 + 70,
-      y: g - 185 - 24,
-      width: 24,
-      height: 24,
-      type: 'spike',
-      movement: { centerX: w * 0.42 + 70, amplitude: 38, frequency: 1.5, phase: 0 },
-    },
-  ];
+    gameState.obstacles = [
+      { x: w * 0.30, y: g - 28, width: 28, height: 28, type: 'spike' },
+      { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
+      {
+        x: w * 0.42 + 70,
+        y: g - 185 - 24,
+        width: 24,
+        height: 24,
+        type: 'spike',
+        movement: { centerX: w * 0.42 + 70, amplitude: 38, frequency: 1.5, phase: 0 },
+      },
+    ];
 
-  gameState.environmentalHazards = [
-    { x: w * 0.38, y: g - 48, width: 48, height: 48, period: 4.5, activeDuration: 1.4, phase: 0 },
-  ];
+    gameState.environmentalHazards = [
+      { x: w * 0.38, y: g - 48, width: 48, height: 48, period: 4.5, activeDuration: 1.4, phase: 0 },
+    ];
 
-  gameState.collectibles = [
-    { id: 'coin-1', x: w * 0.14 + 75, y: g - 105 - 24, radius: 10 },
-    { id: 'coin-2', x: w * 0.42 + 135, y: g - 185 - 24, radius: 10 },
-    { id: 'coin-3', x: w * 0.70 + 80, y: g - 125 - 24, radius: 10 },
-  ];
+    gameState.collectibles = [
+      { id: 'coin-1', x: w * 0.14 + 75, y: g - 105 - 24, radius: 10 },
+      { id: 'coin-2', x: w * 0.42 + 135, y: g - 185 - 24, radius: 10 },
+      { id: 'coin-3', x: w * 0.70 + 80, y: g - 125 - 24, radius: 10 },
+    ];
+  } else {
+    gameState.platforms = [
+      { x: w * 0.28, y: g - 105, width: 150, height: 16 },
+      { x: w * 0.08, y: g - 205, width: 135, height: 16 },
+      { x: w * 0.50, y: g - 155, width: 130, height: 16 },
+      { x: w * 0.72, y: g - 245, width: 130, height: 16 },
+      { x: w * 0.82, y: g - 130, width: 150, height: 16 },
+    ];
+
+    gameState.obstacles = [
+      { x: w * 0.15, y: g - 28, width: 28, height: 28, type: 'spike' },
+      { x: w * 0.55, y: g - 28, width: 28, height: 28, type: 'spike' },
+      { x: w * 0.92, y: g - 28, width: 28, height: 28, type: 'spike' },
+      {
+        x: w * 0.08 + 35,
+        y: g - 205 - 24,
+        width: 24,
+        height: 24,
+        type: 'spike',
+        movement: { centerX: w * 0.08 + 35, amplitude: 12, frequency: 2, phase: 0 },
+      },
+      {
+        x: w * 0.72 + 93,
+        y: g - 245 - 24,
+        width: 24,
+        height: 24,
+        type: 'spike',
+        movement: { centerX: w * 0.72 + 93, amplitude: 16, frequency: 2.2, phase: 1.2 },
+      },
+      { x: w * 0.50 + 34, y: g - 155 - 24, width: 24, height: 24, type: 'spike' },
+      { x: w * 0.82 + 112, y: g - 130 - 24, width: 24, height: 24, type: 'spike' },
+    ];
+
+    gameState.environmentalHazards = [
+      { x: w * 0.36, y: g - 48, width: 44, height: 48, period: 3.6, activeDuration: 1.5, phase: 0 },
+      { x: w * 0.76, y: g - 48, width: 44, height: 48, period: 4.2, activeDuration: 1.6, phase: 1.4 },
+    ];
+
+    gameState.collectibles = [
+      { id: 'coin-1', x: w * 0.28 + 75, y: g - 105 - 24, radius: 10 },
+      { id: 'coin-2', x: w * 0.08 + 112, y: g - 205 - 24, radius: 10 },
+      { id: 'coin-3', x: w * 0.50 + 96, y: g - 155 - 24, radius: 10 },
+      { id: 'coin-4', x: w * 0.72 + 25, y: g - 245 - 24, radius: 10 },
+      { id: 'coin-5', x: w * 0.82 + 70, y: g - 130 - 24, radius: 10 },
+    ];
+  }
 }
 
 function resizeCanvas() {
@@ -227,12 +278,20 @@ function update(dt) {
 
 function completeLevel() {
   gameState.levelComplete = true;
+  const isFinalLevel = gameState.level === 2;
+  completionTitle.textContent = isFinalLevel ? 'All Levels Complete!' : 'Level 1 Complete!';
+  completionDescription.textContent = isFinalLevel
+    ? 'You completed both stages.'
+    : 'Ready for a harder challenge?';
+  continueLevelButton.textContent = isFinalLevel ? 'Play Again' : 'Continue to Level 2';
+  restartLevelButton.hidden = isFinalLevel;
   completionScreen.hidden = false;
-  restartLevelButton.focus();
+  continueLevelButton.focus();
   updateTutorialMessage();
 }
 
-function restartLevel() {
+function startLevel(level) {
+  gameState.level = level;
   gameState.levelComplete = false;
   gameState.worldAngle = 0;
   gameState.rotationProgress = 0;
@@ -294,7 +353,11 @@ function updateTutorialMessage() {
   const collectedCount = gameState.collectedItemIds.size;
   let message;
   if (gameState.levelComplete) {
-    message = 'Level 1 complete! You learned to rotate the world.';
+    message = gameState.level === 1
+      ? 'Level 1 complete! You learned to rotate the world.'
+      : 'All levels complete! You mastered the rotating world.';
+  } else if (gameState.level === 2) {
+    message = 'Level 2: Collect 5 coins. Watch for moving spikes and eruptions.';
   } else if (!gameState.rotationDemonstrated) {
     message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
   } else if (collectedCount === 0) {
@@ -456,7 +519,12 @@ function clearKeys() {
 function init() {
   resizeCanvas();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
-  restartLevelButton.addEventListener('click', restartLevel);
+  continueLevelButton.addEventListener('click', () => {
+    startLevel(gameState.level === 1 ? 2 : 1);
+  });
+  restartLevelButton.addEventListener('click', () => {
+    startLevel(gameState.level);
+  });
   for (const [id, key] of [
     ['rotateCounterclockwise', 'rotateLeft'],
     ['rotateClockwise', 'rotateRight'],
