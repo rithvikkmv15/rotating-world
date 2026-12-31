@@ -228,8 +228,8 @@ function render() {
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '14px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Move: A/D or ←/→', 28, 40);
-  ctx.fillText('Jump: Space  ·  Rotate: Q/E', 28, 64);
+  ctx.fillText('Move: A/D or arrow keys', 28, 40);
+  ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
 }
 
 function gameLoop(timestamp) {
