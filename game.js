@@ -6,6 +6,8 @@ const gameState = {
   height: 0,
   dpr: window.devicePixelRatio || 1,
   groundY: 0,
+  worldAngle: 0,
+  rotationSpeed: 1.8,
   player: null,
   platforms: [],
   obstacles: [],
@@ -14,6 +16,8 @@ const gameState = {
     left: false,
     right: false,
     jump: false,
+    rotateLeft: false,
+    rotateRight: false,
   },
 };
 
@@ -155,6 +159,13 @@ function resizeCanvas() {
 }
 
 function update(dt) {
+  if (gameState.keys.rotateLeft) {
+    gameState.worldAngle -= gameState.rotationSpeed * dt;
+  }
+  if (gameState.keys.rotateRight) {
+    gameState.worldAngle += gameState.rotationSpeed * dt;
+  }
+
   if (gameState.player) {
     gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
   }
@@ -164,14 +175,23 @@ function render() {
   ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, gameState.width, gameState.height);
 
-  // Ground surface
+  // Rotate the entire level around the player
+  ctx.save();
+  if (gameState.player) {
+    ctx.translate(gameState.player.x, gameState.player.y);
+    ctx.rotate(gameState.worldAngle);
+    ctx.translate(-gameState.player.x, -gameState.player.y);
+  }
+
+  // Ground surface (extended so edges stay covered during rotation)
+  const pad = Math.max(gameState.width, gameState.height);
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(0, gameState.groundY, gameState.width, gameState.height - gameState.groundY);
+  ctx.fillRect(-pad, gameState.groundY, gameState.width + pad * 2, gameState.height + pad);
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, gameState.groundY);
-  ctx.lineTo(gameState.width, gameState.groundY);
+  ctx.moveTo(-pad, gameState.groundY);
+  ctx.lineTo(gameState.width + pad, gameState.groundY);
   ctx.stroke();
 
   // Platforms
@@ -197,9 +217,19 @@ function render() {
     ctx.stroke();
   }
 
+  ctx.restore();
+
   if (gameState.player) {
     gameState.player.draw(ctx);
   }
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+  ctx.fillRect(16, 16, 208, 76);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Move: A/D or ←/→', 28, 40);
+  ctx.fillText('Jump: Space  ·  Rotate: Q/E', 28, 64);
 }
 
 function gameLoop(timestamp) {
@@ -212,12 +242,26 @@ function gameLoop(timestamp) {
 }
 
 function handleKeyChange(e, isPressed) {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
     gameState.keys.left = isPressed;
   } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
     gameState.keys.right = isPressed;
   } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
     gameState.keys.jump = isPressed;
+  } else if (e.code === 'KeyQ') {
+    gameState.keys.rotateLeft = isPressed;
+  } else if (e.code === 'KeyE') {
+    gameState.keys.rotateRight = isPressed;
+  }
+}
+
+function clearKeys() {
+  for (const key of Object.keys(gameState.keys)) {
+    gameState.keys[key] = false;
   }
 }
 
@@ -227,6 +271,7 @@ function init() {
   window.addEventListener('resize', resizeCanvas);
   window.addEventListener('keydown', (e) => handleKeyChange(e, true));
   window.addEventListener('keyup', (e) => handleKeyChange(e, false));
+  window.addEventListener('blur', clearKeys);
   requestAnimationFrame(gameLoop);
 }
 
