@@ -1,5 +1,6 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+const tutorialMessageElement = document.getElementById('tutorialMessage');
 
 const gameState = {
   width: 0,
@@ -8,6 +9,8 @@ const gameState = {
   groundY: 0,
   worldAngle: 0,
   rotationSpeed: 1.8,
+  rotationProgress: 0,
+  rotationDemonstrated: false,
   player: null,
   platforms: [],
   obstacles: [],
@@ -194,11 +197,16 @@ function update(dt) {
     }
   }
 
-  if (gameState.keys.rotateLeft || gameState.rotationButtons.rotateLeft) {
-    gameState.worldAngle -= gameState.rotationSpeed * dt;
-  }
-  if (gameState.keys.rotateRight || gameState.rotationButtons.rotateRight) {
-    gameState.worldAngle += gameState.rotationSpeed * dt;
+  const rotateLeft = gameState.keys.rotateLeft || gameState.rotationButtons.rotateLeft;
+  const rotateRight = gameState.keys.rotateRight || gameState.rotationButtons.rotateRight;
+  const rotationDirection = Number(rotateRight) - Number(rotateLeft);
+  if (rotationDirection !== 0) {
+    const rotationDelta = rotationDirection * gameState.rotationSpeed * dt;
+    gameState.worldAngle += rotationDelta;
+    gameState.rotationProgress += Math.abs(rotationDelta);
+    if (gameState.rotationProgress >= 0.6) {
+      gameState.rotationDemonstrated = true;
+    }
   }
 
   if (gameState.player) {
@@ -249,6 +257,24 @@ function collectItems() {
     if (dx * dx + dy * dy <= (player.radius + item.radius) ** 2) {
       gameState.collectedItemIds.add(item.id);
     }
+  }
+}
+
+function updateTutorialMessage() {
+  const collectedCount = gameState.collectedItemIds.size;
+  let message;
+  if (!gameState.rotationDemonstrated) {
+    message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
+  } else if (collectedCount === 0) {
+    message = 'Good turn! Move and jump to reach a gold coin.';
+  } else if (collectedCount < gameState.collectibles.length) {
+    message = 'Nice! Collect the remaining coins. Rotate to reach their platforms.';
+  } else {
+    message = 'Level 1 complete! You learned to rotate the world.';
+  }
+
+  if (tutorialMessageElement.textContent !== message) {
+    tutorialMessageElement.textContent = message;
   }
 }
 
@@ -356,6 +382,7 @@ function render() {
   ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
   ctx.fillText(`Coins: ${gameState.collectedItemIds.size}/${gameState.collectibles.length}`, 28, 88);
   ctx.fillText(`Hazards hit: ${gameState.hazardsHit}`, 28, 112);
+  updateTutorialMessage();
 }
 
 function gameLoop(timestamp) {
