@@ -8,6 +8,15 @@
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
+  <aside class="game-hud" aria-label="Game status">
+    <dl>
+      <div class="hud-stat"><dt>Score</dt><dd id="scoreValue">0</dd></div>
+      <div class="hud-stat"><dt>Time</dt><dd id="timerValue">00:00</dd></div>
+      <div class="hud-stat"><dt>Coins</dt><dd id="coinValue">0/3</dd></div>
+      <div class="hud-stat"><dt>Rotation</dt><dd id="rotationValue">Unlimited</dd></div>
+      <div class="hud-stat hud-stat-wide"><dt>Hazards hit</dt><dd id="hazardValue">0</dd></div>
+    </dl>
+  </aside>
   <div id="tutorialMessage" class="tutorial-message" role="status" aria-live="polite"></div>
   <div id="completionScreen" class="completion-screen" role="dialog" aria-modal="true" aria-labelledby="completionTitle" hidden>
     <div class="completion-card">

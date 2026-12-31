@@ -6,6 +6,11 @@ const completionTitle = document.getElementById('completionTitle');
 const completionDescription = document.getElementById('completionDescription');
 const continueLevelButton = document.getElementById('continueLevel');
 const restartLevelButton = document.getElementById('restartLevel');
+const scoreValue = document.getElementById('scoreValue');
+const timerValue = document.getElementById('timerValue');
+const coinValue = document.getElementById('coinValue');
+const rotationValue = document.getElementById('rotationValue');
+const hazardValue = document.getElementById('hazardValue');
 const LEVEL_TWO_ROTATION_LIMIT = Math.PI;
 
 const gameState = {
@@ -28,6 +33,7 @@ const gameState = {
   collectedItemIds: new Set(),
   elapsed: 0,
   hazardsHit: 0,
+  score: 0,
   lastTime: 0,
   keys: {
     left: false,
@@ -311,6 +317,9 @@ function startLevel(level) {
   gameState.rotationUsed = 0;
   gameState.elapsed = 0;
   gameState.hazardsHit = 0;
+  if (level === 1) {
+    gameState.score = 0;
+  }
   gameState.collectedItemIds.clear();
   createWorld();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
@@ -358,6 +367,32 @@ function collectItems() {
     const dy = player.y - item.y;
     if (dx * dx + dy * dy <= (player.radius + item.radius) ** 2) {
       gameState.collectedItemIds.add(item.id);
+      gameState.score += 100;
+    }
+  }
+}
+
+function formatTime(seconds) {
+  const totalSeconds = Math.floor(seconds);
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const remainingSeconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${remainingSeconds}`;
+}
+
+function updateHud() {
+  const values = [
+    [scoreValue, String(gameState.score)],
+    [timerValue, formatTime(gameState.elapsed)],
+    [coinValue, `${gameState.collectedItemIds.size}/${gameState.collectibles.length}`],
+    [rotationValue, gameState.level === 2
+      ? `${Math.ceil(rotationRemaining() * 180 / Math.PI)} deg`
+      : 'Unlimited'],
+    [hazardValue, String(gameState.hazardsHit)],
+  ];
+
+  for (const [element, value] of values) {
+    if (element.textContent !== value) {
+      element.textContent = value;
     }
   }
 }
@@ -374,7 +409,7 @@ function updateTutorialMessage() {
       ? 'Rotation depleted. Collect 5 coins without turning.'
       : 'Level 2: Collect 5 coins; 180 deg total rotation.';
   } else if (!gameState.rotationDemonstrated) {
-    message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
+    message = 'Level 1: Move A/D, jump Space; rotate Q/E or use the buttons.';
   } else if (collectedCount === 0) {
     message = 'Good turn! Move and jump to reach a gold coin.';
   } else if (collectedCount < gameState.collectibles.length) {
@@ -489,18 +524,7 @@ function render() {
     gameState.player.draw(ctx, cameraX, cameraY);
   }
 
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-  ctx.fillRect(16, 16, 208, 124);
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '14px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('Move: A/D or arrow keys', 28, 40);
-  ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
-  ctx.fillText(`Coins: ${gameState.collectedItemIds.size}/${gameState.collectibles.length}`, 28, 88);
-  const statusText = gameState.level === 2
-    ? `Hits: ${gameState.hazardsHit}  Rot: ${Math.ceil(rotationRemaining() * 180 / Math.PI)} deg`
-    : `Hazards hit: ${gameState.hazardsHit}`;
-  ctx.fillText(statusText, 28, 112);
+  updateHud();
   updateTutorialMessage();
 }
 
