@@ -325,6 +325,7 @@ function startLevel(level) {
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
   completionScreen.hidden = true;
   clearKeys();
+  updateHud();
   updateTutorialMessage();
 }
 
