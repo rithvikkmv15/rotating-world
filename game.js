@@ -140,12 +140,14 @@ class Player {
 function createWorld() {
   const w = gameState.width;
   const g = gameState.groundY;
+  const verticalScale = Math.min(1, gameState.height / 1200);
+  const platformY = (heightAboveGround) => g - heightAboveGround * verticalScale;
 
   if (gameState.level === 1) {
     gameState.platforms = [
-      { x: w * 0.14, y: g - 105, width: 150, height: 16 },
-      { x: w * 0.42, y: g - 185, width: 170, height: 16 },
-      { x: w * 0.70, y: g - 125, width: 160, height: 16 },
+      { x: w * 0.14, y: platformY(105), width: 150, height: 16 },
+      { x: w * 0.42, y: platformY(185), width: 170, height: 16 },
+      { x: w * 0.70, y: platformY(125), width: 160, height: 16 },
     ];
 
     gameState.obstacles = [
@@ -153,7 +155,7 @@ function createWorld() {
       { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
       {
         x: w * 0.42 + 70,
-        y: g - 185 - 24,
+        y: platformY(185) - 24,
         width: 24,
         height: 24,
         type: 'spike',
@@ -166,17 +168,17 @@ function createWorld() {
     ];
 
     gameState.collectibles = [
-      { id: 'coin-1', x: w * 0.14 + 75, y: g - 105 - 24, radius: 10 },
-      { id: 'coin-2', x: w * 0.42 + 135, y: g - 185 - 24, radius: 10 },
-      { id: 'coin-3', x: w * 0.70 + 80, y: g - 125 - 24, radius: 10 },
+      { id: 'coin-1', x: w * 0.14 + 75, y: platformY(105) - 24, radius: 10 },
+      { id: 'coin-2', x: w * 0.42 + 135, y: platformY(185) - 24, radius: 10 },
+      { id: 'coin-3', x: w * 0.70 + 80, y: platformY(125) - 24, radius: 10 },
     ];
   } else {
     gameState.platforms = [
-      { x: w * 0.28, y: g - 105, width: 150, height: 16 },
-      { x: w * 0.08, y: g - 140, width: 135, height: 16 },
-      { x: w * 0.50, y: g - 155, width: 130, height: 16 },
-      { x: w * 0.72, y: g - 160, width: 130, height: 16 },
-      { x: w * 0.82, y: g - 130, width: 150, height: 16 },
+      { x: w * 0.28, y: platformY(105), width: 150, height: 16 },
+      { x: w * 0.08, y: platformY(140), width: 135, height: 16 },
+      { x: w * 0.50, y: platformY(155), width: 130, height: 16 },
+      { x: w * 0.72, y: platformY(160), width: 130, height: 16 },
+      { x: w * 0.82, y: platformY(130), width: 150, height: 16 },
     ];
 
     gameState.obstacles = [
@@ -185,7 +187,7 @@ function createWorld() {
       { x: w * 0.92, y: g - 28, width: 28, height: 28, type: 'spike' },
       {
         x: w * 0.08 + 35,
-        y: g - 140 - 24,
+        y: platformY(140) - 24,
         width: 24,
         height: 24,
         type: 'spike',
@@ -193,14 +195,14 @@ function createWorld() {
       },
       {
         x: w * 0.72 + 93,
-        y: g - 160 - 24,
+        y: platformY(160) - 24,
         width: 24,
         height: 24,
         type: 'spike',
         movement: { centerX: w * 0.72 + 93, amplitude: 16, frequency: 2.2, phase: 1.2 },
       },
-      { x: w * 0.50 + 34, y: g - 155 - 24, width: 24, height: 24, type: 'spike' },
-      { x: w * 0.82 + 112, y: g - 130 - 24, width: 24, height: 24, type: 'spike' },
+      { x: w * 0.50 + 34, y: platformY(155) - 24, width: 24, height: 24, type: 'spike' },
+      { x: w * 0.82 + 112, y: platformY(130) - 24, width: 24, height: 24, type: 'spike' },
     ];
 
     gameState.environmentalHazards = [
@@ -209,11 +211,11 @@ function createWorld() {
     ];
 
     gameState.collectibles = [
-      { id: 'coin-1', x: w * 0.28 + 75, y: g - 105 - 24, radius: 10 },
-      { id: 'coin-2', x: w * 0.08 + 112, y: g - 140 - 24, radius: 10 },
-      { id: 'coin-3', x: w * 0.50 + 96, y: g - 155 - 24, radius: 10 },
-      { id: 'coin-4', x: w * 0.72 + 25, y: g - 160 - 24, radius: 10 },
-      { id: 'coin-5', x: w * 0.82 + 70, y: g - 130 - 24, radius: 10 },
+      { id: 'coin-1', x: w * 0.28 + 75, y: platformY(105) - 24, radius: 10 },
+      { id: 'coin-2', x: w * 0.08 + 112, y: platformY(140) - 24, radius: 10 },
+      { id: 'coin-3', x: w * 0.50 + 96, y: platformY(155) - 24, radius: 10 },
+      { id: 'coin-4', x: w * 0.72 + 25, y: platformY(160) - 24, radius: 10 },
+      { id: 'coin-5', x: w * 0.82 + 70, y: platformY(130) - 24, radius: 10 },
     ];
   }
 }
