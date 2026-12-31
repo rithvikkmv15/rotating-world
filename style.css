@@ -35,6 +35,57 @@ body {
   z-index: 1;
 }
 
+.completion-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.78);
+  z-index: 2;
+}
+
+.completion-screen[hidden] {
+  display: none;
+}
+
+.completion-card {
+  width: min(100%, 360px);
+  padding: 28px;
+  border: 1px solid #475569;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #f8fafc;
+  text-align: center;
+}
+
+.completion-card h1 {
+  margin-bottom: 10px;
+  font: 700 24px/1.2 system-ui, sans-serif;
+}
+
+.completion-card p {
+  margin-bottom: 20px;
+  color: #cbd5e1;
+  font: 400 15px/1.4 system-ui, sans-serif;
+}
+
+.completion-card button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #38bdf8;
+  color: #082f49;
+  font: 700 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.completion-card button:focus-visible {
+  outline: 2px solid #e0f2fe;
+  outline-offset: 3px;
+}
+
 .rotation-controls {
   position: fixed;
   right: 20px;

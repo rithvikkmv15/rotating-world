@@ -9,6 +9,13 @@
 <body>
   <canvas id="gameCanvas"></canvas>
   <div id="tutorialMessage" class="tutorial-message" role="status" aria-live="polite"></div>
+  <div id="completionScreen" class="completion-screen" role="dialog" aria-modal="true" aria-labelledby="completionTitle" hidden>
+    <div class="completion-card">
+      <h1 id="completionTitle">Level 1 Complete!</h1>
+      <p>You collected every coin.</p>
+      <button id="restartLevel" type="button">Play Again</button>
+    </div>
+  </div>
   <div class="rotation-controls" aria-label="World rotation controls">
     <button id="rotateCounterclockwise" type="button" aria-label="Rotate world anticlockwise">Rotate CCW</button>
     <button id="rotateClockwise" type="button" aria-label="Rotate world clockwise">Rotate CW</button>

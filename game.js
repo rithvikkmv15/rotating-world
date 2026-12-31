@@ -1,6 +1,8 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const tutorialMessageElement = document.getElementById('tutorialMessage');
+const completionScreen = document.getElementById('completionScreen');
+const restartLevelButton = document.getElementById('restartLevel');
 
 const gameState = {
   width: 0,
@@ -11,6 +13,7 @@ const gameState = {
   rotationSpeed: 1.8,
   rotationProgress: 0,
   rotationDemonstrated: false,
+  levelComplete: false,
   player: null,
   platforms: [],
   obstacles: [],
@@ -188,6 +191,8 @@ function resizeCanvas() {
 }
 
 function update(dt) {
+  if (gameState.levelComplete) return;
+
   gameState.elapsed += dt;
 
   for (const obstacle of gameState.obstacles) {
@@ -213,8 +218,33 @@ function update(dt) {
     gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
     if (!checkHazardCollision()) {
       collectItems();
+      if (gameState.collectedItemIds.size === gameState.collectibles.length) {
+        completeLevel();
+      }
     }
   }
+}
+
+function completeLevel() {
+  gameState.levelComplete = true;
+  completionScreen.hidden = false;
+  restartLevelButton.focus();
+  updateTutorialMessage();
+}
+
+function restartLevel() {
+  gameState.levelComplete = false;
+  gameState.worldAngle = 0;
+  gameState.rotationProgress = 0;
+  gameState.rotationDemonstrated = false;
+  gameState.elapsed = 0;
+  gameState.hazardsHit = 0;
+  gameState.collectedItemIds.clear();
+  createWorld();
+  gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
+  completionScreen.hidden = true;
+  clearKeys();
+  updateTutorialMessage();
 }
 
 function circleTouchesRect(circle, rect) {
@@ -263,7 +293,9 @@ function collectItems() {
 function updateTutorialMessage() {
   const collectedCount = gameState.collectedItemIds.size;
   let message;
-  if (!gameState.rotationDemonstrated) {
+  if (gameState.levelComplete) {
+    message = 'Level 1 complete! You learned to rotate the world.';
+  } else if (!gameState.rotationDemonstrated) {
     message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
   } else if (collectedCount === 0) {
     message = 'Good turn! Move and jump to reach a gold coin.';
@@ -424,6 +456,7 @@ function clearKeys() {
 function init() {
   resizeCanvas();
   gameState.player = new Player(gameState.width / 2, gameState.groundY - 18);
+  restartLevelButton.addEventListener('click', restartLevel);
   for (const [id, key] of [
     ['rotateCounterclockwise', 'rotateLeft'],
     ['rotateClockwise', 'rotateRight'],
