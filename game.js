@@ -11,6 +11,8 @@ const gameState = {
   player: null,
   platforms: [],
   obstacles: [],
+  collectibles: [],
+  collectedItemIds: new Set(),
   lastTime: 0,
   keys: {
     left: false,
@@ -137,6 +139,12 @@ function createWorld() {
     { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
     { x: w * 0.42 + 70, y: g - 185 - 24, width: 24, height: 24, type: 'spike' },
   ];
+
+  gameState.collectibles = [
+    { id: 'coin-1', x: w * 0.14 + 75, y: g - 105 - 24, radius: 10 },
+    { id: 'coin-2', x: w * 0.42 + 135, y: g - 185 - 24, radius: 10 },
+    { id: 'coin-3', x: w * 0.70 + 80, y: g - 125 - 24, radius: 10 },
+  ];
 }
 
 function resizeCanvas() {
@@ -172,6 +180,20 @@ function update(dt) {
 
   if (gameState.player) {
     gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
+    collectItems();
+  }
+}
+
+function collectItems() {
+  const player = gameState.player;
+  for (const item of gameState.collectibles) {
+    if (gameState.collectedItemIds.has(item.id)) continue;
+
+    const dx = player.x - item.x;
+    const dy = player.y - item.y;
+    if (dx * dx + dy * dy <= (player.radius + item.radius) ** 2) {
+      gameState.collectedItemIds.add(item.id);
+    }
   }
 }
 
@@ -226,6 +248,22 @@ function render() {
     ctx.stroke();
   }
 
+  for (const item of gameState.collectibles) {
+    if (gameState.collectedItemIds.has(item.id)) continue;
+
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fef08a';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(item.x - item.radius * 0.3, item.y - item.radius * 0.3, item.radius * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff7ae';
+    ctx.fill();
+  }
+
   ctx.restore();
 
   if (gameState.player) {
@@ -233,12 +271,13 @@ function render() {
   }
 
   ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-  ctx.fillRect(16, 16, 208, 76);
+  ctx.fillRect(16, 16, 208, 100);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '14px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('Move: A/D or arrow keys', 28, 40);
   ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
+  ctx.fillText(`Coins: ${gameState.collectedItemIds.size}/${gameState.collectibles.length}`, 28, 88);
 }
 
 function gameLoop(timestamp) {
