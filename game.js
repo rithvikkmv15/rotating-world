@@ -410,6 +410,7 @@ function checkHazardCollision() {
   player.isGrounded = true;
   gameState.hazardsHit += 1;
   gameState.invulnerabilityRemaining = HIT_INVULNERABILITY_SECONDS;
+  updateHud();
   if (gameState.hazardsHit >= MAX_HAZARD_HITS) {
     gameState.status = 'lost';
     showGameOverlay('Level Failed', 'You ran out of lives. Try this level again.', {
@@ -429,6 +430,7 @@ function collectItems() {
     if (dx * dx + dy * dy <= (player.radius + item.radius) ** 2) {
       gameState.collectedItemIds.add(item.id);
       gameState.score += 100;
+      updateHud();
     }
   }
 }
