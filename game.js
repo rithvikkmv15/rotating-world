@@ -86,9 +86,9 @@ class Player {
     this.x = Math.max(this.radius, Math.min(boundsWidth - this.radius, this.x));
   }
 
-  draw(ctx) {
+  draw(ctx, x = this.x, y = this.y) {
     ctx.save();
-    ctx.translate(this.x, this.y);
+    ctx.translate(x, y);
     ctx.rotate(this.angle);
 
     // Subtle outer glow
@@ -179,10 +179,15 @@ function render() {
   ctx.fillStyle = '#0b0e14';
   ctx.fillRect(0, 0, gameState.width, gameState.height);
 
-  // Rotate the entire level around the player
+  const cameraX = gameState.width / 2;
+  const cameraY = gameState.player
+    ? gameState.groundY - gameState.player.radius
+    : gameState.groundY;
+
+  // Keep the player anchored while the world follows and rotates around them
   ctx.save();
   if (gameState.player) {
-    ctx.translate(gameState.player.x, gameState.player.y);
+    ctx.translate(cameraX, cameraY);
     ctx.rotate(gameState.worldAngle);
     ctx.translate(-gameState.player.x, -gameState.player.y);
   }
@@ -224,7 +229,7 @@ function render() {
   ctx.restore();
 
   if (gameState.player) {
-    gameState.player.draw(ctx);
+    gameState.player.draw(ctx, cameraX, cameraY);
   }
 
   ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
