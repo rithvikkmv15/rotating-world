@@ -11,8 +11,11 @@ const gameState = {
   player: null,
   platforms: [],
   obstacles: [],
+  environmentalHazards: [],
   collectibles: [],
   collectedItemIds: new Set(),
+  elapsed: 0,
+  hazardsHit: 0,
   lastTime: 0,
   keys: {
     left: false,
@@ -137,7 +140,18 @@ function createWorld() {
   gameState.obstacles = [
     { x: w * 0.30, y: g - 28, width: 28, height: 28, type: 'spike' },
     { x: w * 0.58, y: g - 28, width: 28, height: 28, type: 'spike' },
-    { x: w * 0.42 + 70, y: g - 185 - 24, width: 24, height: 24, type: 'spike' },
+    {
+      x: w * 0.42 + 70,
+      y: g - 185 - 24,
+      width: 24,
+      height: 24,
+      type: 'spike',
+      movement: { centerX: w * 0.42 + 70, amplitude: 38, frequency: 1.5, phase: 0 },
+    },
+  ];
+
+  gameState.environmentalHazards = [
+    { x: w * 0.82, y: g - 48, width: 48, height: 48, period: 4.5, activeDuration: 1.4, phase: 0 },
   ];
 
   gameState.collectibles = [
@@ -171,6 +185,15 @@ function resizeCanvas() {
 }
 
 function update(dt) {
+  gameState.elapsed += dt;
+
+  for (const obstacle of gameState.obstacles) {
+    if (obstacle.movement) {
+      const { centerX, amplitude, frequency, phase } = obstacle.movement;
+      obstacle.x = centerX + Math.sin(gameState.elapsed * frequency + phase) * amplitude;
+    }
+  }
+
   if (gameState.keys.rotateLeft || gameState.rotationButtons.rotateLeft) {
     gameState.worldAngle -= gameState.rotationSpeed * dt;
   }
@@ -180,8 +203,40 @@ function update(dt) {
 
   if (gameState.player) {
     gameState.player.update(dt, gameState.keys, gameState.width, gameState.groundY, gameState.platforms);
-    collectItems();
+    if (!checkHazardCollision()) {
+      collectItems();
+    }
   }
+}
+
+function circleTouchesRect(circle, rect) {
+  const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.width));
+  const closestY = Math.max(rect.y, Math.min(circle.y, rect.y + rect.height));
+  const dx = circle.x - closestX;
+  const dy = circle.y - closestY;
+  return dx * dx + dy * dy <= circle.radius * circle.radius;
+}
+
+function isEnvironmentalHazardActive(hazard) {
+  return (gameState.elapsed + hazard.phase) % hazard.period < hazard.activeDuration;
+}
+
+function checkHazardCollision() {
+  const player = gameState.player;
+  const playerBounds = { x: player.x, y: player.y, radius: player.radius };
+  const touchingObstacle = gameState.obstacles.some((obstacle) => circleTouchesRect(playerBounds, obstacle));
+  const touchingEnvironmentalHazard = gameState.environmentalHazards.some(
+    (hazard) => isEnvironmentalHazardActive(hazard) && circleTouchesRect(playerBounds, hazard),
+  );
+
+  if (!touchingObstacle && !touchingEnvironmentalHazard) return false;
+
+  player.x = gameState.width / 2;
+  player.y = gameState.groundY - player.radius;
+  player.vy = 0;
+  player.isGrounded = true;
+  gameState.hazardsHit += 1;
+  return true;
 }
 
 function collectItems() {
@@ -248,6 +303,28 @@ function render() {
     ctx.stroke();
   }
 
+  for (const hazard of gameState.environmentalHazards) {
+    if (!isEnvironmentalHazardActive(hazard)) {
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.45)';
+      ctx.fillRect(hazard.x, gameState.groundY - 5, hazard.width, 5);
+      continue;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(hazard.x, gameState.groundY);
+    ctx.lineTo(hazard.x + hazard.width * 0.22, hazard.y + hazard.height * 0.4);
+    ctx.lineTo(hazard.x + hazard.width * 0.42, gameState.groundY);
+    ctx.lineTo(hazard.x + hazard.width * 0.65, hazard.y);
+    ctx.lineTo(hazard.x + hazard.width * 0.82, gameState.groundY);
+    ctx.lineTo(hazard.x + hazard.width, gameState.groundY);
+    ctx.closePath();
+    ctx.fillStyle = '#f97316';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fde047';
+    ctx.stroke();
+  }
+
   for (const item of gameState.collectibles) {
     if (gameState.collectedItemIds.has(item.id)) continue;
 
@@ -271,13 +348,14 @@ function render() {
   }
 
   ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-  ctx.fillRect(16, 16, 208, 100);
+  ctx.fillRect(16, 16, 208, 124);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '14px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('Move: A/D or arrow keys', 28, 40);
   ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
   ctx.fillText(`Coins: ${gameState.collectedItemIds.size}/${gameState.collectibles.length}`, 28, 88);
+  ctx.fillText(`Hazards hit: ${gameState.hazardsHit}`, 28, 112);
 }
 
 function gameLoop(timestamp) {
