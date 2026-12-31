@@ -151,7 +151,7 @@ function createWorld() {
   ];
 
   gameState.environmentalHazards = [
-    { x: w * 0.82, y: g - 48, width: 48, height: 48, period: 4.5, activeDuration: 1.4, phase: 0 },
+    { x: w * 0.38, y: g - 48, width: 48, height: 48, period: 4.5, activeDuration: 1.4, phase: 0 },
   ];
 
   gameState.collectibles = [
