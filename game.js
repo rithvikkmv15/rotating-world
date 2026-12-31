@@ -6,6 +6,7 @@ const completionTitle = document.getElementById('completionTitle');
 const completionDescription = document.getElementById('completionDescription');
 const continueLevelButton = document.getElementById('continueLevel');
 const restartLevelButton = document.getElementById('restartLevel');
+const LEVEL_TWO_ROTATION_LIMIT = Math.PI;
 
 const gameState = {
   width: 0,
@@ -16,6 +17,7 @@ const gameState = {
   rotationSpeed: 1.8,
   rotationProgress: 0,
   rotationDemonstrated: false,
+  rotationUsed: 0,
   levelComplete: false,
   level: 1,
   player: null,
@@ -259,9 +261,17 @@ function update(dt) {
   const rotateRight = gameState.keys.rotateRight || gameState.rotationButtons.rotateRight;
   const rotationDirection = Number(rotateRight) - Number(rotateLeft);
   if (rotationDirection !== 0) {
-    const rotationDelta = rotationDirection * gameState.rotationSpeed * dt;
+    const requestedRotation = gameState.rotationSpeed * dt;
+    const remainingRotation = gameState.level === 2
+      ? Math.max(0, LEVEL_TWO_ROTATION_LIMIT - gameState.rotationUsed)
+      : requestedRotation;
+    const rotationAmount = Math.min(requestedRotation, remainingRotation);
+    const rotationDelta = rotationDirection * rotationAmount;
     gameState.worldAngle += rotationDelta;
     gameState.rotationProgress += Math.abs(rotationDelta);
+    if (gameState.level === 2) {
+      gameState.rotationUsed = Math.min(LEVEL_TWO_ROTATION_LIMIT, gameState.rotationUsed + rotationAmount);
+    }
     if (gameState.rotationProgress >= 0.6) {
       gameState.rotationDemonstrated = true;
     }
@@ -298,6 +308,7 @@ function startLevel(level) {
   gameState.worldAngle = 0;
   gameState.rotationProgress = 0;
   gameState.rotationDemonstrated = false;
+  gameState.rotationUsed = 0;
   gameState.elapsed = 0;
   gameState.hazardsHit = 0;
   gameState.collectedItemIds.clear();
@@ -359,7 +370,9 @@ function updateTutorialMessage() {
       ? 'Level 1 complete! You learned to rotate the world.'
       : 'All levels complete! You mastered the rotating world.';
   } else if (gameState.level === 2) {
-    message = 'Level 2: Collect 5 coins; avoid spikes and eruptions.';
+    message = rotationRemaining() === 0
+      ? 'Rotation depleted. Collect 5 coins without turning.'
+      : 'Level 2: Collect 5 coins; 180 deg total rotation.';
   } else if (!gameState.rotationDemonstrated) {
     message = 'Level 1: Rotate with Q/E or the on-screen buttons.';
   } else if (collectedCount === 0) {
@@ -373,6 +386,12 @@ function updateTutorialMessage() {
   if (tutorialMessageElement.textContent !== message) {
     tutorialMessageElement.textContent = message;
   }
+}
+
+function rotationRemaining() {
+  return gameState.level === 2
+    ? Math.max(0, LEVEL_TWO_ROTATION_LIMIT - gameState.rotationUsed)
+    : Infinity;
 }
 
 function render() {
@@ -478,7 +497,10 @@ function render() {
   ctx.fillText('Move: A/D or arrow keys', 28, 40);
   ctx.fillText('Jump: Space  |  Rotate: Q/E', 28, 64);
   ctx.fillText(`Coins: ${gameState.collectedItemIds.size}/${gameState.collectibles.length}`, 28, 88);
-  ctx.fillText(`Hazards hit: ${gameState.hazardsHit}`, 28, 112);
+  const statusText = gameState.level === 2
+    ? `Hits: ${gameState.hazardsHit}  Rot: ${Math.ceil(rotationRemaining() * 180 / Math.PI)} deg`
+    : `Hazards hit: ${gameState.hazardsHit}`;
+  ctx.fillText(statusText, 28, 112);
   updateTutorialMessage();
 }
 
